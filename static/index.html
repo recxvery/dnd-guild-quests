@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Доска квестов гильдии</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; background: #1a1a1a; color: #eee; }
+        h1 { color: #f39c12; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #444; border-radius: 8px; background: #2a2a2a; }
+        input, select, button, textarea { margin: 5px; padding: 8px; border-radius: 4px; border: 1px solid #555; background: #333; color: #eee; }
+        button { background: #f39c12; color: #000; cursor: pointer; font-weight: bold; }
+        button:hover { background: #e67e22; }
+        .quest { border-bottom: 1px solid #444; padding: 10px 0; }
+        .error { color: #e74c3c; }
+        .success { color: #2ecc71; }
+        #token { word-break: break-all; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>🏰 Доска квестов фэнтези-гильдии</h1>
+
+    <div class="section" id="auth">
+        <h2>Регистрация / Вход</h2>
+        <input id="username" placeholder="Username">
+        <input id="password" type="password" placeholder="Password">
+        <select id="role">
+            <option value="adventurer">Авантюрист</option>
+            <option value="tavern_keeper">Тавернщик</option>
+        </select>
+        <input id="level" type="number" value="1" placeholder="Уровень">
+        <button onclick="register()">Зарегистрироваться</button>
+        <button onclick="login()">Войти</button>
+        <div id="auth-msg"></div>
+        <div id="token"></div>
+    </div>
+
+    <div class="section">
+        <h2>Квесты</h2>
+        <button onclick="loadQuests()">Обновить список</button>
+        <div id="quests"></div>
+    </div>
+
+    <div class="section" id="create-quest" style="display:none;">
+        <h2>Создать квест (только тавернщик)</h2>
+        <input id="q-title" placeholder="Название">
+        <textarea id="q-desc" placeholder="Описание"></textarea>
+        <input id="q-type" type="number" placeholder="ID типа квеста">
+        <input id="q-min" type="number" value="1" placeholder="Мин. уровень">
+        <input id="q-reward" type="number" placeholder="Награда">
+        <button onclick="createQuest()">Создать</button>
+    </div>
+
+    <script>
+        const API = "http://127.0.0.1:8000/api";
+        let token = localStorage.getItem("token") || "";
+
+        function headers() {
+            return {
+                "Content-Type": "application/json",
+                "Authorization": token ? `Bearer ${token}` : ""
+            };
+        }
+
+        async function register() {
+            const data = {
+                username: document.getElementById("username").value,
+                password: document.getElementById("password").value,
+                role: document.getElementById("role").value,
+                level: parseInt(document.getElementById("level").value) || 1
+            };
+            const res = await fetch(`${API}/auth/register/`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            document.getElementById("auth-msg").innerText = res.ok ? "Регистрация ок" : JSON.stringify(json);
+            if (res.ok) login();
+        }
+
+        async function login() {
+            const data = {
+                username: document.getElementById("username").value,
+                password: document.getElementById("password").value
+            };
+            const res = await fetch(`${API}/auth/token/`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            if (res.ok) {
+                token = json.access;
+                localStorage.setItem("token", token);
+                document.getElementById("token").innerText = "Токен получен";
+                document.getElementById("auth-msg").innerText = "Вход выполнен";
+                checkRole();
+                loadQuests();
+            } else {
+                document.getElementById("auth-msg").innerText = JSON.stringify(json);
+            }
+        }
+
+        async function checkRole() {
+            const res = await fetch(`${API}/auth/me/`, {headers: headers()});
+            if (res.ok) {
+                const me = await res.json();
+                if (me.role === "tavern_keeper") {
+                    document.getElementById("create-quest").style.display = "block";
+                }
+            }
+        }
+
+        async function loadQuests() {
+            const res = await fetch(`${API}/quests/?status=available`, {headers: headers()});
+            const quests = await res.json();
+            const div = document.getElementById("quests");
+            div.innerHTML = "";
+            if (!Array.isArray(quests)) {
+                div.innerHTML = `<div class="error">${JSON.stringify(quests)}</div>`;
+                return;
+            }
+            quests.forEach(q => {
+                div.innerHTML += `
+                    <div class="quest">
+                        <b>${q.title}</b> (ур. ${q.min_level}, награда ${q.reward})<br>
+                        ${q.description}<br>
+                        Монстр: ${q.monster_name || "—"} | Статус: ${q.status}<br>
+                        <button onclick="takeQuest(${q.id})">Взять</button>
+                        <button onclick="finishQuest(${q.id}, 'success')">Завершить успешно</button>
+                        <button onclick="finishQuest(${q.id}, 'failed')">Провалить</button>
+                    </div>`;
+            });
+        }
+
+        async function takeQuest(id) {
+            const res = await fetch(`${API}/quests/${id}/take/`, {method: "POST", headers: headers()});
+            const json = await res.json();
+            alert(res.ok ? "Квест взят!" : JSON.stringify(json));
+            loadQuests();
+        }
+
+        async function finishQuest(id, result) {
+            const comment = prompt("Комментарий к отчёту:") || "Готово";
+            const res = await fetch(`${API}/quests/${id}/finish/`, {
+                method: "POST",
+                headers: headers(),
+                body: JSON.stringify({result, comment})
+            });
+            const json = await res.json();
+            alert(res.ok ? "Отчёт отправлен!" : JSON.stringify(json));
+            loadQuests();
+        }
+
+        async function createQuest() {
+            const data = {
+                title: document.getElementById("q-title").value,
+                description: document.getElementById("q-desc").value,
+                quest_type: parseInt(document.getElementById("q-type").value),
+                min_level: parseInt(document.getElementById("q-min").value),
+                reward: parseInt(document.getElementById("q-reward").value)
+            };
+            const res = await fetch(`${API}/quests/`, {
+                method: "POST",
+                headers: headers(),
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            alert(res.ok ? "Квест создан!" : JSON.stringify(json));
+            loadQuests();
+        }
+
+        if (token) {
+            document.getElementById("token").innerText = "Токен есть в localStorage";
+            checkRole();
+            loadQuests();
+        }
+    </script>
+</body>
+</html>

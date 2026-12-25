@@ -28,6 +28,11 @@ class Quest(models.Model):
     #on_delete - protect т.к. если мы удалим тип квеста с ним остануться связанные задания у нас всё полетит(существующие квесты). 
     min_level = models.PositiveIntegerField(default=1) #min lvl персонажа для выполнения квестов
     reward = models.PositiveIntegerField() #награда за выполнение задания
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.AVAILABLE,
+    )
 
     executor = models.ForeignKey(
         settings.AUTH_USER_MODEL, #связываем с users.User моделью
@@ -49,7 +54,7 @@ class Report(models.Model):
         SUCCESS = 'success', 'Успех'
         FAILED = 'failed', 'Провал'
 
-    quest = models.ForeignKey( #связь с квестом
+    quest = models.OneToOneField( #связь с квестом
         Quest,
         on_delete=models.CASCADE, #какскадное удаление - если удалить quest удаляться все отчёты логично
         related_name='repots', 
