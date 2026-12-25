@@ -1,16 +1,16 @@
 import random
-import requests #for HTTP requests
+import requests
 
 def get_random_monster_name() -> str:
     """
     Ходит к D&D API, выбирает случайного монстра и возвращает его имя.
     Если что-то пошло не так — поднимает исключение.
     """
-    url = "https://www.dnd5eapi.co/api/2014/monsters"
+   url = "http://127.0.0.1:1/monsters"   # сломанный адрес
     try:
         response = requests.get(url, timeout=5)
-        response.raise_for_status() #http statuscode checking выбросит исключение если статус код ошибочный 4xx 5xx
-        data = response.json() #преобразуем JSON объект в объекты питона.
+        response.raise_for_status()
+        data = response.json()
         results = data.get("results")
         if not results or not isinstance(results, list):
             raise ValueError("Incorrect reponse from D&D API")
@@ -20,5 +20,4 @@ def get_random_monster_name() -> str:
             raise ValueError("Monster don't have a name")
         return name
     except requests.RequestException as e:
-        raise ConnectionError(f"D&D API недоступен {e}") from e 
-        #для цепочки ошибок в TraceBack'e
+        raise ConnectionError(f"D&D API недоступен {e}") from e

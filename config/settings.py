@@ -3,13 +3,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Загружаем переменные из файла .env (если он есть)
 load_dotenv()
 
-# Базовая папка проекта
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Секретный ключ и отладка берём из окружения
 SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-change-me')
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
@@ -32,7 +29,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware', 
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
