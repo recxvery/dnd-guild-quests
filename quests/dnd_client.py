@@ -2,11 +2,8 @@ import random
 import requests
 
 def get_random_monster_name() -> str:
-    """
-    Ходит к D&D API, выбирает случайного монстра и возвращает его имя.
-    Если что-то пошло не так — поднимает исключение.
-    """
-   url = "http://127.0.0.1:1/monsters"   # сломанный адрес
+
+    url = "https://www.dnd5eapi.co/api/2014/monsters"
     try:
         response = requests.get(url, timeout=5)
         response.raise_for_status()
