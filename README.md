@@ -9,7 +9,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Перед запуском заполни `SECRET_KEY` в `.env`.
+Перед запуском заполнить `SECRET_KEY` в `.env`.
 
 ## Миграции
 
